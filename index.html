@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕹️ Orb Catcher</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0f;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        #score-board {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4ecdc4;
+        }
+        #game {
+            width: 400px;
+            height: 500px;
+            border: 3px solid #4ecdc4;
+            border-radius: 10px;
+            position: relative;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            cursor: none;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.3);
+        }
+        #player {
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #4ecdc4 0%, #2ecc71 100%);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 20px;
+            left: 180px;
+            box-shadow: 0 0 15px #4ecdc4;
+            transition: left 0.05s;
+        }
+        .orb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            position: absolute;
+            animation: pulse 0.5s infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+        #start-screen, #game-over {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(10, 10, 15, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: linear-gradient(90deg, #ff6b6b, #ff8e53);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+        #final-score { font-size: 2rem; color: #ff6b6b; margin: 20px 0; }
+        #instructions {
+            margin-top: 20px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <h1>🕹️ Orb Catcher</h1>
+    <div id="score-board">Score: <span id="score">0</span></div>
+    <div id="game">
+        <div id="start-screen">
+            <h2 style="font-size: 1.8rem; margin-bottom: 10px;">Ready?</h2>
+            <p style="color: #888;">Move mouse to catch the orbs!</p>
+            <button class="btn" onclick="startGame()">START</button>
+        </div>
+        <div id="game-over" class="hidden">
+            <h2 style="font-size: 1.8rem;">GAME OVER</h2>
+            <div id="final-score">0</div>
+            <button class="btn" onclick="startGame()">PLAY AGAIN</button>
+        </div>
+        <div id="player"></div>
+    </div>
+    <p id="instructions">Mouse over the game to move • Catch orbs to score • Avoid red ones!</p>
+
+    <script>
+        const game = document.getElementById('game');
+        const player = document.getElementById('player');
+        const scoreEl = document.getElementById('score');
+        const startScreen = document.getElementById('start-screen');
+        const gameOver = document.getElementById('game-over');
+        const finalScore = document.getElementById('final-score');
+        
+        let score = 0;
+        let gameRunning = false;
+        let orbs = [];
+        let playerX = 180;
+        let gameLoop, spawnLoop;
+        
+        const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#ffd93d', '#6c5ce7', '#ff9ff3'];
+        
+        game.addEventListener('mousemove', (e) => {
+            if (!gameRunning) return;
+            const rect = game.getBoundingClientRect();
+            playerX = e.clientX - rect.left - 20;
+            playerX = Math.max(0, Math.min(360, playerX));
+            player.style.left = playerX + 'px';
+        });
+        
+        function startGame() {
+            score = 0;
+            orbs.forEach(o => o.remove());
+            orbs = [];
+            scoreEl.textContent = '0';
+            gameRunning = true;
+            startScreen.classList.add('hidden');
+            gameOver.classList.add('hidden');
+            
+            gameLoop = setInterval(update, 20);
+            spawnLoop = setInterval(spawnOrb, 800);
+        }
+        
+        function spawnOrb() {
+            if (!gameRunning) return;
+            const orb = document.createElement('div');
+            orb.className = 'orb';
+            orb.style.left = Math.random() * 370 + 'px';
+            orb.style.top = '-30px';
+            orb.style.background = colors[Math.floor(Math.random() * colors.length)];
+            orb.dataset.speed = 2 + Math.random() * 3;
+            orb.dataset.isBad = Math.random() < 0.2 ? 'true' : 'false';
+            if (orb.dataset.isBad === 'true') orb.style.background = '#ff4757';
+            game.appendChild(orb);
+            orbs.push(orb);
+        }
+        
+        function update() {
+            if (!gameRunning) return;
+            
+            orbs.forEach((orb, index) => {
+                let top = parseFloat(orb.style.top) + parseFloat(orb.dataset.speed);
+                orb.style.top = top + 'px';
+                
+                const orbRect = orb.getBoundingClientRect();
+                const playerRect = player.getBoundingClientRect();
+                
+                if (orbRect.left < playerRect.right && orbRect.right > playerRect.left &&
+                    orbRect.top < playerRect.bottom && orbRect.bottom > playerRect.top) {
+                    if (orb.dataset.isBad === 'true') {
+                        endGame();
+                    } else {
+                        score += 10;
+                        scoreEl.textContent = score;
+                        orb.remove();
+                        orbs.splice(index, 1);
+                    }
+                }
+                
+                if (top > 530) {
+                    orb.remove();
+                    orbs.splice(index, 1);
+                }
+            });
+        }
+        
+        function endGame() {
+            gameRunning = false;
+            clearInterval(gameLoop);
+            clearInterval(spawnLoop);
+            finalScore.textContent = score;
+            gameOver.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
